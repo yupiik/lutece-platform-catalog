@@ -149,6 +149,19 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 }
 .brand-paris:hover img { opacity: 1; }
 
+.brand-lutece {
+  display: inline-flex;
+  align-items: center;
+}
+.brand-lutece img {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+.brand-lutece .logo-light { display: none; }
+[data-theme="light"] .brand-lutece .logo-dark { display: none; }
+[data-theme="light"] .brand-lutece .logo-light { display: block; }
+
 .top-controls {
   display: flex;
   align-items: center;
