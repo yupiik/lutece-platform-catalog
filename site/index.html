@@ -16,10 +16,11 @@
     under the License.
 
 -->
-<html lang="fr" data-theme="light">
+<html lang="fr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
   <title>Lutece Platform Catalog — Yupiik × Ville de Paris</title>
   <link rel="stylesheet" href="./styles.css" />
   <script src="./vendor/vue.global.prod.js" defer></script>
@@ -27,20 +28,22 @@
 </head>
 <body>
 <div id="app" v-cloak>
-  <!-- Top Navbar (yupiik.io style) -->
-  <nav class="topbar">
-    <div class="topbar-inner">
-      <div class="brand-logos">
-        <a href="https://www.yupiik.io" target="_blank" rel="noopener" class="logo-link" title="Yupiik Open Source (yupiik.io)">
-          <img :src="theme === 'dark' ? './images/yupiik-logo-white.svg' : './images/yupiik-logo.svg'" alt="Yupiik" class="logo-yupiik" />
+  <!-- Topbar (exact Yupiik Signal style) -->
+  <header class="topbar" id="top">
+    <div class="shell topinner">
+      <div class="brand-group">
+        <a class="brand" href="https://www.yupiik.io" target="_blank" rel="noopener" aria-label="Yupiik Open Source">
+          <img class="logo-dark" src="./images/yupiik-logo-dark.png" width="544" height="144" alt="Yupiik" decoding="async" />
+          <img class="logo-light" src="./images/yupiik-logo-light.png" width="544" height="144" alt="Yupiik" decoding="async" />
+          <span class="brand-sub">Open source</span>
         </a>
-        <span class="logo-divider" aria-hidden="true"></span>
-        <a href="https://lutece.paris.fr" target="_blank" rel="noopener" class="logo-link" title="Ville de Paris — Plateforme Lutece">
-          <img :src="theme === 'dark' ? './images/paris-logo-white.svg' : './images/paris-logo.svg'" alt="Ville de Paris — Lutece" class="logo-paris" />
+        <span class="brand-divider" aria-hidden="true"></span>
+        <a class="brand-paris" href="https://lutece.paris.fr" target="_blank" rel="noopener" aria-label="Ville de Paris — Lutece">
+          <img src="./images/ville-de-paris.png" alt="Ville de Paris" decoding="async" />
         </a>
       </div>
 
-      <div class="header-actions">
+      <div class="top-controls">
         <div class="mode-switch" role="group" aria-label="Mode d'affichage">
           <button :class="['mode-btn', { active: mode === 'simple' }]" @click="setMode('simple')" title="Vue simplifiée pour chefs de projet et testeurs">
             Vue Métier
@@ -49,420 +52,456 @@
             Vue Technique
           </button>
         </div>
-        <button class="btn" @click="exportCsv" :disabled="!items.length" title="Exporter la liste affichée en CSV (Excel)">⬇ CSV</button>
-        <button v-if="mode === 'tech'" class="btn" @click="exportJson" :disabled="!items.length" title="Exporter la vue filtrée en JSON">⬇ JSON</button>
-        <button class="btn" @click="toggleTheme" title="Changer de thème">
-          {{ theme === 'dark' ? '☀️ Clair' : '🌙 Sombre' }}
+        <button class="ctrl-btn" @click="exportCsv" :disabled="!items.length" title="Exporter la liste affichée en CSV">⬇ CSV</button>
+        <button v-if="mode === 'tech'" class="ctrl-btn" @click="exportJson" :disabled="!items.length" title="Exporter en JSON">⬇ JSON</button>
+        <button class="theme-toggle-btn" type="button" @click="toggleTheme" :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'">
+          <span aria-hidden="true">◐</span> {{ theme === 'dark' ? 'Light' : 'Dark' }}
         </button>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Yupiik.io Hero Banner -->
-  <header class="hero-banner">
-    <div class="hero-inner">
-      <div class="hero-text">
-        <h1>Lutece Platform Catalog</h1>
-        <p class="hero-lead" v-if="meta && mode === 'simple'">
-          Répartition des plugins et modules dans les packs Lutece · Mis à jour quotidiennement ·
-          <strong>{{ meta.generatedAt }}</strong>
-        </p>
-        <p class="hero-lead" v-else-if="meta">
-          Source :
-          <a :href="'https://github.com/' + meta.lutecePlatformRepo" target="_blank" rel="noopener">{{ meta.lutecePlatformRepo }}</a>
-          (commit <code>{{ meta.lutecePlatformCommit }}</code> du {{ meta.lutecePlatformCommitDate }},
-          BOM <code>{{ meta.parentVersion }}</code>, core <code>{{ meta.coreVersion }}</code>) ·
-          Généré le <strong>{{ meta.generatedAt }}</strong>
-        </p>
-        <p class="hero-lead" v-else>
-          Chargement du catalogue Lutece…
-        </p>
-      </div>
-      <div class="hero-links">
-        <a href="https://github.com/lutece-platform/lutece-platform" target="_blank" rel="noopener" class="btn btn-white">
-          lutece-platform ↗
-        </a>
-        <a href="https://www.yupiik.io" target="_blank" rel="noopener" class="btn btn-white">
-          yupiik.io ↗
-        </a>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <div v-if="errorMsg" class="alert alert-err">
-      <span>⚠ {{ errorMsg }}</span>
+  <main>
+    <!-- Hero (exact Yupiik Signal grid + 2-col layout) -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-inner">
+        <div>
+          <p class="eyebrow">Yupiik × Ville de Paris · Lutece</p>
+          <h1 id="hero-title">Lutece Platform.<br /><span class="accent">Catalog.</span></h1>
+          <p class="subtitle" v-if="meta && mode === 'simple'">
+            Cartographie claire des plugins et modules inclus dans les packs Lutece, mise à jour automatiquement chaque jour ({{ meta.generatedAt }}).
+          </p>
+          <p class="subtitle" v-else-if="meta">
+            Source :
+            <a :href="'https://github.com/' + meta.lutecePlatformRepo" target="_blank" rel="noopener" class="inline-link">{{ meta.lutecePlatformRepo }}</a>
+            (<code>{{ meta.lutecePlatformCommit }}</code> · BOM <code>{{ meta.parentVersion }}</code> · core <code>{{ meta.coreVersion }}</code>) ·
+            Généré le {{ meta.generatedAt }}.
+          </p>
+          <p class="subtitle" v-else>
+            Chargement du catalogue Lutece…
+          </p>
+          <div class="cta">
+            <a href="#catalog" class="btn btn-primary">Explorer le catalogue <span aria-hidden="true">→</span></a>
+            <a href="https://github.com/lutece-platform/lutece-platform" target="_blank" rel="noopener" class="btn btn-secondary">
+              lutece-platform <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://www.yupiik.io" target="_blank" rel="noopener" class="btn btn-secondary">
+              yupiik.io <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <p class="meta-line">Forms / Appointment / Editorial / Lutece-Starter / BOM</p>
+        </div>
+
+        <!-- Ecosystem map visual card (exact yupiik.io style) -->
+        <div class="visual" v-if="items.length">
+          <p class="visual-head">
+            <span aria-hidden="true">• • •</span>
+            <span>lutece / starters.map</span>
+          </p>
+          <ol class="workflow">
+            <li
+              v-for="(pack, idx) in packCards"
+              :key="pack.id"
+              :class="['workflow-item', { active: mode === 'simple' && simplePack === pack.id && simpleTab === 'included' }]"
+              @click="selectPackFromHero(pack.id)">
+              <span class="step-no">0{{ idx + 1 }}</span>
+              <div class="step-body">
+                <strong>{{ pack.title }}</strong>
+                <span>{{ pack.shortDesc }}</span>
+              </div>
+              <span class="step-badge">{{ pack.count }}</span>
+            </li>
+          </ol>
+          <p class="endline">
+            // {{ simpleCounts.included }} plugins &amp; modules inclus · {{ simpleCounts.waiting }} en attente · {{ simpleCounts.outside }} hors packs
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Iconic Yupiik Neon Green Stampbar -->
+    <div class="stampbar">
+      <div class="shell stamps">
+        <span>Lutece Platform</span>
+        <span>Forms Starter</span>
+        <span>Appointment Starter</span>
+        <span>Editorial Starter</span>
+        <span>Lutece Starter</span>
+        <span>Daily GitHub Pages Sync</span>
+      </div>
     </div>
 
-    <!-- Initial loading state -->
-    <div v-if="loading && !items.length" class="loading-box">
-      <div class="spinner"></div>
-      <h3>Chargement du catalogue Lutece…</h3>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- VUE MÉTIER (Chefs de projet & Testeurs)                               -->
-    <!-- ===================================================================== -->
-    <template v-else-if="mode === 'simple'">
-      <section class="intro-box">
-        <p>
-          <strong>Comment lire cette page ?</strong>
-          Lutece propose <strong>4 packs prêts à l'emploi</strong> (<em>starters</em>) regroupant les plugins par besoin métier.
-          Cliquez sur un pack pour voir ce qu'il contient, ou recherchez une fonctionnalité pour savoir si elle est déjà incluse.
-        </p>
-      </section>
-
-      <!-- 4 Pack Cards -->
-      <section class="pack-grid">
-        <div
-          v-for="pack in packCards"
-          :key="pack.id"
-          :class="['pack-card', 'pack-' + pack.color, { active: simplePack === pack.id && simpleTab === 'included' }]"
-          @click="selectPack(pack.id)">
-          <div class="pack-top">
-            <span class="pack-icon">{{ pack.icon }}</span>
-            <span class="pack-count">{{ pack.count }} plugins &amp; modules</span>
-          </div>
-          <h3>{{ pack.title }}</h3>
-          <p>{{ pack.desc }}</p>
-        </div>
-      </section>
-
-      <!-- Simple Tabs -->
-      <nav class="tabs">
-        <button class="tab" :class="{ active: simpleTab === 'included' }" @click="simpleTab = 'included'">
-          Inclus dans les packs <span class="tab-badge">{{ simpleCounts.included }}</span>
-        </button>
-        <button class="tab" :class="{ active: simpleTab === 'waiting' }" @click="simpleTab = 'waiting'">
-          En attente d'intégration <span class="tab-badge">{{ simpleCounts.waiting }}</span>
-        </button>
-        <button class="tab" :class="{ active: simpleTab === 'outside' }" @click="simpleTab = 'outside'">
-          Hors packs (autres plugins) <span class="tab-badge">{{ simpleCounts.outside }}</span>
-        </button>
-        <button class="tab" :class="{ active: simpleTab === 'stats' }" @click="simpleTab = 'stats'">
-          Vue d'ensemble
-        </button>
-      </nav>
-
-      <section v-if="simpleTab !== 'stats'">
-        <div class="filters">
-          <div class="search-box">
-            <span class="search-icon">🔎</span>
-            <input
-              type="text"
-              v-model="search"
-              placeholder="Rechercher une fonctionnalité (ex : formulaire, rendez-vous, blog, captcha, carte, newsletter…)" />
-          </div>
-
-          <div class="chip-group" v-if="simpleTab === 'included'">
-            <button :class="['chip', { active: simplePack === 'all' }]" @click="simplePack = 'all'">Tous les packs</button>
-            <button :class="['chip', { active: simplePack === 'forms' }]" @click="simplePack = 'forms'">Formulaires</button>
-            <button :class="['chip', { active: simplePack === 'appointment' }]" @click="simplePack = 'appointment'">Rendez-vous</button>
-            <button :class="['chip', { active: simplePack === 'editorial' }]" @click="simplePack = 'editorial'">Éditorial</button>
-            <button :class="['chip', { active: simplePack === 'lutece-only' }]" @click="simplePack = 'lutece-only'">Compléments Plateforme</button>
-          </div>
-
-          <label class="toggle-check" title="Afficher aussi les librairies techniques internes">
-            <input type="checkbox" v-model="simpleIncludeLibs" />
-            <span>Inclure les briques techniques</span>
-          </label>
-
-          <button class="btn" v-if="search || simplePack !== 'all' || simpleIncludeLibs" @click="resetSimpleFilters">↺ Réinitialiser</button>
+    <!-- Main Catalog Section -->
+    <section class="catalogue" id="catalog">
+      <div class="shell catalog-shell">
+        <div v-if="errorMsg" class="alert alert-err">
+          <span>⚠ {{ errorMsg }}</span>
         </div>
 
-        <div class="result-bar">
-          <div>
-            <strong>{{ simpleFilteredItems.length }}</strong> fonctionnalité{{ simpleFilteredItems.length > 1 ? 's' : '' }}
-            <span class="dim"> · Cliquez sur une ligne pour voir la fiche détaillée</span>
-          </div>
+        <div v-if="loading && !items.length" class="loading-box">
+          <div class="spinner"></div>
+          <h3>Chargement du catalogue Lutece…</h3>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th @click="toggleSort('artifactId')" :class="{ sorted: sortCol === 'artifactId' }">
-                  Fonctionnalité <span class="sort-arrow">{{ sortCol === 'artifactId' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
-                </th>
-                <th>Description</th>
-                <th>Packs qui l'incluent</th>
-                <th @click="toggleSort('pushedAt')" :class="{ sorted: sortCol === 'pushedAt' }">
-                  Dernière activité <span class="sort-arrow">{{ sortCol === 'pushedAt' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!simplePagedItems.length">
-                <td colspan="4" class="empty-state">Aucune fonctionnalité ne correspond à votre recherche.</td>
-              </tr>
-              <tr v-for="it in simplePagedItems" :key="it.fullName || it.artifactId" class="clickable-row" @click="openDetail(it)">
-                <td>
-                  <div class="artifact-cell">
-                    <div class="friendly-name">{{ friendlyName(it.artifactId) }}</div>
-                    <div class="repo-sub">
-                      <span :class="['badge', 'b-' + it.kind]">{{ kindLabel(it.kind) }}</span>
-                      <span class="mono">{{ it.artifactId }}</span>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <div class="desc-wrap" v-if="it.description">{{ it.description }}</div>
-                  <div class="desc-empty" v-else>Aucune description renseignée</div>
-                  <div class="note-text" v-if="it.note">⏳ {{ it.note }}</div>
-                </td>
-                <td>
-                  <div class="pack-pills">
-                    <span v-if="it.forms === 'direct'" class="pill pill-forms">Formulaires</span>
-                    <span v-if="it.appointment === 'direct'" class="pill pill-appt">Rendez-vous</span>
-                    <span v-if="it.editorial === 'direct'" class="pill pill-edit">Éditorial</span>
-                    <span v-if="it.lutece === 'direct'" class="pill pill-lut">Plateforme complète</span>
-                    <span v-if="it.status === 'commented'" class="pill pill-wait">En attente</span>
-                    <span v-if="it.status === 'bom-only'" class="pill pill-opt">Optionnel (hors pack)</span>
-                    <span v-if="it.status === 'orphan'" class="pill pill-none">Hors pack</span>
-                  </div>
-                </td>
-                <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="pagination">
+        <!-- ================================================================= -->
+        <!-- VUE MÉTIER (Chefs de projet & Testeurs)                           -->
+        <!-- ================================================================= -->
+        <template v-else-if="mode === 'simple'">
+          <div class="section-head">
             <div>
-              Affichage {{ simpleFilteredItems.length ? pageStart + 1 : 0 }}–{{ Math.min(pageStart + pageSize, simpleFilteredItems.length) }} sur {{ simpleFilteredItems.length }}
+              <p class="micro">01 / Vue Métier</p>
+              <h2>Packs &amp; Fonctionnalités.</h2>
             </div>
-            <div class="pag-controls">
-              <button class="btn" :disabled="page <= 1" @click="page--">← Précédent</button>
-              <span>Page {{ page }} / {{ simpleTotalPages }}</span>
-              <button class="btn" :disabled="page >= simpleTotalPages" @click="page++">Suivant →</button>
+            <p class="section-note">
+              Cliquez sur un pack ou une ligne du tableau pour voir les fonctionnalités incluses, en attente ou hors périmètre.
+            </p>
+          </div>
+
+          <nav class="tabs">
+            <button class="tab" :class="{ active: simpleTab === 'included' }" @click="simpleTab = 'included'">
+              Inclus dans les packs <span class="tab-badge">{{ simpleCounts.included }}</span>
+            </button>
+            <button class="tab" :class="{ active: simpleTab === 'waiting' }" @click="simpleTab = 'waiting'">
+              En attente d'intégration <span class="tab-badge">{{ simpleCounts.waiting }}</span>
+            </button>
+            <button class="tab" :class="{ active: simpleTab === 'outside' }" @click="simpleTab = 'outside'">
+              Hors packs (autres plugins) <span class="tab-badge">{{ simpleCounts.outside }}</span>
+            </button>
+            <button class="tab" :class="{ active: simpleTab === 'stats' }" @click="simpleTab = 'stats'">
+              Vue d'ensemble
+            </button>
+          </nav>
+
+          <div v-if="simpleTab !== 'stats'">
+            <div class="filters">
+              <div class="search-box">
+                <span class="search-icon">🔎</span>
+                <input
+                  type="text"
+                  v-model="search"
+                  placeholder="Rechercher une fonctionnalité (ex : formulaire, rendez-vous, blog, captcha, carte, newsletter…)" />
+              </div>
+
+              <div class="chip-group" v-if="simpleTab === 'included'">
+                <button :class="['chip', { active: simplePack === 'all' }]" @click="simplePack = 'all'">Tous les packs</button>
+                <button :class="['chip', { active: simplePack === 'forms' }]" @click="simplePack = 'forms'">Formulaires</button>
+                <button :class="['chip', { active: simplePack === 'appointment' }]" @click="simplePack = 'appointment'">Rendez-vous</button>
+                <button :class="['chip', { active: simplePack === 'editorial' }]" @click="simplePack = 'editorial'">Éditorial</button>
+                <button :class="['chip', { active: simplePack === 'lutece-only' }]" @click="simplePack = 'lutece-only'">Compléments Plateforme</button>
+              </div>
+
+              <label class="toggle-check" title="Afficher aussi les librairies techniques internes">
+                <input type="checkbox" v-model="simpleIncludeLibs" />
+                <span>Inclure les briques techniques</span>
+              </label>
+
+              <button class="ctrl-btn" v-if="search || simplePack !== 'all' || simpleIncludeLibs" @click="resetSimpleFilters">↺ Réinitialiser</button>
+            </div>
+
+            <div class="result-bar">
+              <div>
+                <strong>{{ simpleFilteredItems.length }}</strong> fonctionnalité{{ simpleFilteredItems.length > 1 ? 's' : '' }}
+                <span class="muted"> · Cliquez sur une ligne pour ouvrir la fiche détaillée</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th @click="toggleSort('artifactId')" :class="{ sorted: sortCol === 'artifactId' }">
+                      Fonctionnalité <span class="sort-arrow">{{ sortCol === 'artifactId' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                    </th>
+                    <th>Description</th>
+                    <th>Packs qui l'incluent</th>
+                    <th @click="toggleSort('pushedAt')" :class="{ sorted: sortCol === 'pushedAt' }">
+                      Dernière activité <span class="sort-arrow">{{ sortCol === 'pushedAt' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!simplePagedItems.length">
+                    <td colspan="4" class="empty-state">Aucune fonctionnalité ne correspond à votre recherche.</td>
+                  </tr>
+                  <tr v-for="it in simplePagedItems" :key="it.fullName || it.artifactId" class="clickable-row" @click="openDetail(it)">
+                    <td>
+                      <div class="artifact-cell">
+                        <div class="friendly-name">{{ friendlyName(it.artifactId) }}</div>
+                        <div class="repo-sub">
+                          <span :class="['badge', 'b-' + it.kind]">{{ kindLabel(it.kind) }}</span>
+                          <span class="mono">{{ it.artifactId }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="desc-wrap" v-if="it.description">{{ it.description }}</div>
+                      <div class="desc-empty" v-else>Aucune description renseignée</div>
+                      <div class="note-text" v-if="it.note">⏳ {{ it.note }}</div>
+                    </td>
+                    <td>
+                      <div class="pack-pills">
+                        <span v-if="it.forms === 'direct'" class="pill pill-forms">Formulaires</span>
+                        <span v-if="it.appointment === 'direct'" class="pill pill-appt">Rendez-vous</span>
+                        <span v-if="it.editorial === 'direct'" class="pill pill-edit">Éditorial</span>
+                        <span v-if="it.lutece === 'direct'" class="pill pill-lut">Plateforme complète</span>
+                        <span v-if="it.status === 'commented'" class="pill pill-wait">En attente</span>
+                        <span v-if="it.status === 'bom-only'" class="pill pill-opt">Optionnel</span>
+                        <span v-if="it.status === 'orphan'" class="pill pill-none">Hors pack</span>
+                      </div>
+                    </td>
+                    <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="pagination">
+                <div>
+                  Affichage {{ simpleFilteredItems.length ? pageStart + 1 : 0 }}–{{ Math.min(pageStart + pageSize, simpleFilteredItems.length) }} sur {{ simpleFilteredItems.length }}
+                </div>
+                <div class="pag-controls">
+                  <button class="ctrl-btn" :disabled="page <= 1" @click="page--">← Précédent</button>
+                  <span>Page {{ page }} / {{ simpleTotalPages }}</span>
+                  <button class="ctrl-btn" :disabled="page >= simpleTotalPages" @click="page++">Suivant →</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section v-else class="stats-grid">
-        <div class="card" v-for="chart in simpleStatCharts" :key="chart.title">
-          <h3>{{ chart.title }}</h3>
-          <div class="bar-row" v-for="r in chart.rows" :key="r.label">
-            <div class="bar-label" :title="r.label">{{ r.label }}</div>
-            <div class="bar-track">
-              <div class="bar-fill" :style="{ width: barWidth(r.val, chart.max), background: r.color }"></div>
+          <div v-else class="stats-grid">
+            <div class="card" v-for="chart in simpleStatCharts" :key="chart.title">
+              <h3>{{ chart.title }}</h3>
+              <div class="bar-row" v-for="r in chart.rows" :key="r.label">
+                <div class="bar-label" :title="r.label">{{ r.label }}</div>
+                <div class="bar-track">
+                  <div class="bar-fill" :style="{ width: barWidth(r.val, chart.max), background: r.color }"></div>
+                </div>
+                <div class="bar-val">{{ r.display ?? r.val }}</div>
+              </div>
             </div>
-            <div class="bar-val">{{ r.display ?? r.val }}</div>
           </div>
-        </div>
-      </section>
-    </template>
+        </template>
 
-    <!-- ===================================================================== -->
-    <!-- VUE TECHNIQUE (Développeurs)                                          -->
-    <!-- ===================================================================== -->
-    <template v-else>
-      <section class="kpi-grid">
-        <div class="kpi kpi-green" @click="quickFilter('matrix', 'all')">
-          <div class="kpi-label">Dans ≥ 1 Starter</div>
-          <div class="kpi-value">{{ stats.inStarter }}</div>
-          <div class="kpi-sub">forms {{ stats.forms }} · appt {{ stats.appt }} · edit {{ stats.edit }} · lut +{{ stats.lutDirect }}</div>
-        </div>
-        <div class="kpi kpi-amber" @click="quickFilter('matrix', 'bom-only')">
-          <div class="kpi-label">BOM seul (hors starters)</div>
-          <div class="kpi-value">{{ stats.bomOnly }}</div>
-          <div class="kpi-sub">Gérés par lutece-bom uniquement</div>
-        </div>
-        <div class="kpi kpi-rose" @click="quickFilter('matrix', 'commented')">
-          <div class="kpi-label">Commentés dans POM</div>
-          <div class="kpi-value">{{ stats.commented }}</div>
-          <div class="kpi-sub">En attente / conflits de deps</div>
-        </div>
-        <div class="kpi kpi-purple" @click="quickFilter('orphans', 'orphan', 'components')">
-          <div class="kpi-label">Composants hors plateforme</div>
-          <div class="kpi-value">{{ stats.orphanComps }}</div>
-          <div class="kpi-sub">Sur {{ stats.compTotal }} plugins/modules/libs</div>
-        </div>
-        <div class="kpi kpi-blue" @click="tab = 'stats'">
-          <div class="kpi-label">Couverture Starters</div>
-          <div class="kpi-value">{{ stats.coveragePct }}%</div>
-          <div class="kpi-sub">{{ stats.inStarter }} / {{ stats.compTotal }} composants</div>
-        </div>
-        <div class="kpi" @click="quickFilter('all', 'all', 'all')">
-          <div class="kpi-label">Total Dépôts GitHub</div>
-          <div class="kpi-value">{{ items.length }}</div>
-          <div class="kpi-sub" v-if="meta">{{ orgSummary }}</div>
-        </div>
-      </section>
-
-      <nav class="tabs">
-        <button class="tab" :class="{ active: tab === 'matrix' }" @click="setTab('matrix')">
-          Matrice des Starters <span class="tab-badge">{{ stats.inStarter + stats.bomOnly + stats.commented }}</span>
-        </button>
-        <button class="tab" :class="{ active: tab === 'orphans' }" @click="setTab('orphans')">
-          Hors Starters (Orphelins) <span class="tab-badge">{{ stats.orphanComps + stats.bomOnly + stats.commented }}</span>
-        </button>
-        <button class="tab" :class="{ active: tab === 'all' }" @click="setTab('all')">
-          Tous les dépôts <span class="tab-badge">{{ items.length }}</span>
-        </button>
-        <button class="tab" :class="{ active: tab === 'stats' }" @click="setTab('stats')">
-          Statistiques &amp; Répartition
-        </button>
-      </nav>
-
-      <section v-if="tab !== 'stats'">
-        <div class="filters">
-          <div class="search-box">
-            <span class="search-icon">🔎</span>
-            <input type="text" v-model="search" placeholder="Rechercher un plugin, module, repo, version, description…" />
-          </div>
-          <select v-model="filterOrg" title="Organisation GitHub">
-            <option value="all">Toutes les orgs</option>
-            <option v-for="org in orgList" :key="org" :value="org">{{ org }}</option>
-          </select>
-          <select v-model="filterKind" title="Type d'artefact">
-            <option value="components">Composants (plugin/module/lib/core)</option>
-            <option value="all">Tous types (incl. sites/outils)</option>
-            <option value="plugin">Plugins uniquement</option>
-            <option value="module">Modules uniquement</option>
-            <option value="library">Libraries uniquement</option>
-            <option value="core">Core uniquement</option>
-            <option value="non-components">Sites / Outils / Autres</option>
-          </select>
-          <select v-model="filterStarter" title="Filtrer par starter">
-            <option value="all">Tous les starters / statuts</option>
-            <option value="forms">forms-starter</option>
-            <option value="appointment">appointment-starter</option>
-            <option value="editorial">editorial-starter</option>
-            <option value="lutece-direct">lutece-starter (direct)</option>
-            <option value="shared">Partagés (≥ 2 starters)</option>
-            <option value="bom-only">BOM uniquement (hors starters)</option>
-            <option value="commented">Commentés / en attente</option>
-            <option value="orphan">Absents de lutece-platform</option>
-          </select>
-          <select v-model="filterDomain" title="Préfixe / Domaine">
-            <option value="all">Tous les domaines</option>
-            <option v-for="d in domainOptions" :key="d.name" :value="d.name">{{ d.name }} ({{ d.count }})</option>
-          </select>
-          <select v-model="filterVersion" title="Type de version">
-            <option value="all">Toutes versions</option>
-            <option value="snapshot">SNAPSHOT</option>
-            <option value="beta">beta</option>
-            <option value="release">Release stable</option>
-          </select>
-          <button class="btn" @click="resetFilters">↺ Réinitialiser</button>
-        </div>
-
-        <div class="result-bar">
-          <div><strong>{{ filteredItems.length }}</strong> élément{{ filteredItems.length > 1 ? 's' : '' }} affiché{{ filteredItems.length > 1 ? 's' : '' }}</div>
-          <div class="legend" v-if="tab === 'matrix'">
-            <span class="legend-item"><span class="dot dot-lut dot-sm">●</span> Déclaré directement</span>
-            <span class="legend-item"><span class="dot dot-inherited dot-sm">○</span> Hérité via sous-starter</span>
-            <span class="legend-item"><span class="dot dot-commented dot-sm">⏸</span> Commenté dans le POM</span>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th v-for="c in columns" :key="c.key" :class="{ center: c.center, sorted: sortCol === c.key }" @click="toggleSort(c.key)">
-                  {{ c.label }}
-                  <span class="sort-arrow">{{ sortCol === c.key ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!pagedItems.length">
-                <td :colspan="columns.length" class="empty-state">Aucun résultat ne correspond aux filtres actuels.</td>
-              </tr>
-              <tr v-for="it in pagedItems" :key="it.fullName || it.artifactId" class="clickable-row" @click="openDetail(it)">
-                <td>
-                  <div class="artifact-cell">
-                    <div class="artifact-name">
-                      <a v-if="it.url" :href="it.url" target="_blank" rel="noopener" @click.stop>{{ it.artifactId }}</a>
-                      <span v-else>{{ it.artifactId }}</span>
-                    </div>
-                    <div class="repo-sub" v-if="it.repoName !== it.artifactId">{{ it.repoName }}</div>
-                    <div class="note-text" v-if="it.note">⚠ {{ it.note }}</div>
-                  </div>
-                </td>
-                <td><span :class="['badge', 'b-' + it.kind]">{{ it.kind }}</span></td>
-                <td>
-                  <span :class="['badge', it.org === 'lutece-platform' ? 'b-lp' : 'b-lsp']">
-                    {{ it.org === 'lutece-secteur-public' ? 'secteur-public' : it.org }}
-                  </span>
-                </td>
-
-                <template v-if="tab === 'matrix'">
-                  <td>
-                    <span v-if="it.version" :class="['badge', versionClass(it.version)]">{{ it.version }}</span>
-                    <span v-else class="dim">—</span>
-                  </td>
-                  <td class="center"><span :class="dotClass(it.bom, 'dot-bom')" :title="dotTitle('lutece-bom', it.bom)">{{ dotChar(it.bom) }}</span></td>
-                  <td class="center"><span :class="dotClass(it.forms, 'dot-forms')" :title="dotTitle('forms-starter', it.forms)">{{ dotChar(it.forms) }}</span></td>
-                  <td class="center"><span :class="dotClass(it.appointment, 'dot-appt')" :title="dotTitle('appointment-starter', it.appointment)">{{ dotChar(it.appointment) }}</span></td>
-                  <td class="center"><span :class="dotClass(it.editorial, 'dot-edit')" :title="dotTitle('editorial-starter', it.editorial)">{{ dotChar(it.editorial) }}</span></td>
-                  <td class="center"><span :class="dotClass(it.lutece, 'dot-lut')" :title="dotTitle('lutece-starter', it.lutece)">{{ dotChar(it.lutece) }}</span></td>
-                  <td class="center mono muted">{{ it.starterCount }}</td>
-                  <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
-                </template>
-
-                <template v-else>
-                  <td class="mono muted">{{ it.domain }}</td>
-                  <td><span :class="['badge', 'b-' + it.status]">{{ statusLabel(it.status) }}</span></td>
-                  <td><div class="desc-text" :title="it.description">{{ it.description || '—' }}</div></td>
-                  <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
-                  <td class="center muted">{{ it.stars || '' }}</td>
-                </template>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="pagination">
+        <!-- ================================================================= -->
+        <!-- VUE TECHNIQUE (Développeurs)                                      -->
+        <!-- ================================================================= -->
+        <template v-else>
+          <div class="section-head">
             <div>
-              Affichage {{ filteredItems.length ? pageStart + 1 : 0 }}–{{ Math.min(pageStart + pageSize, filteredItems.length) }} sur {{ filteredItems.length }}
+              <p class="micro">02 / Vue Technique</p>
+              <h2>Matrice Starters &amp; BOM.</h2>
             </div>
-            <div class="pag-controls">
-              <button class="btn" :disabled="page <= 1" @click="page--">← Précédent</button>
-              <span>Page {{ page }} / {{ totalPages }}</span>
-              <button class="btn" :disabled="page >= totalPages" @click="page++">Suivant →</button>
+            <p class="section-note">
+              Versions Maven, couverture BOM, dépendances directes vs héritées et inventaire complet des dépôts GitHub.
+            </p>
+          </div>
+
+          <section class="kpi-grid">
+            <div class="kpi kpi-accent" @click="quickFilter('matrix', 'all')">
+              <div class="kpi-label">Dans ≥ 1 Starter</div>
+              <div class="kpi-value">{{ stats.inStarter }}</div>
+              <div class="kpi-sub">forms {{ stats.forms }} · appt {{ stats.appt }} · edit {{ stats.edit }} · lut +{{ stats.lutDirect }}</div>
+            </div>
+            <div class="kpi kpi-amber" @click="quickFilter('matrix', 'bom-only')">
+              <div class="kpi-label">BOM seul (hors starters)</div>
+              <div class="kpi-value">{{ stats.bomOnly }}</div>
+              <div class="kpi-sub">Gérés par lutece-bom uniquement</div>
+            </div>
+            <div class="kpi kpi-rose" @click="quickFilter('matrix', 'commented')">
+              <div class="kpi-label">Commentés dans POM</div>
+              <div class="kpi-value">{{ stats.commented }}</div>
+              <div class="kpi-sub">En attente / conflits de deps</div>
+            </div>
+            <div class="kpi" @click="quickFilter('orphans', 'orphan', 'components')">
+              <div class="kpi-label">Composants hors plateforme</div>
+              <div class="kpi-value">{{ stats.orphanComps }}</div>
+              <div class="kpi-sub">Sur {{ stats.compTotal }} plugins/modules/libs</div>
+            </div>
+            <div class="kpi kpi-accent" @click="tab = 'stats'">
+              <div class="kpi-label">Couverture Starters</div>
+              <div class="kpi-value">{{ stats.coveragePct }}%</div>
+              <div class="kpi-sub">{{ stats.inStarter }} / {{ stats.compTotal }} composants</div>
+            </div>
+            <div class="kpi" @click="quickFilter('all', 'all', 'all')">
+              <div class="kpi-label">Total Dépôts GitHub</div>
+              <div class="kpi-value">{{ items.length }}</div>
+              <div class="kpi-sub" v-if="meta">{{ orgSummary }}</div>
+            </div>
+          </section>
+
+          <nav class="tabs">
+            <button class="tab" :class="{ active: tab === 'matrix' }" @click="setTab('matrix')">
+              Matrice des Starters <span class="tab-badge">{{ stats.inStarter + stats.bomOnly + stats.commented }}</span>
+            </button>
+            <button class="tab" :class="{ active: tab === 'orphans' }" @click="setTab('orphans')">
+              Hors Starters (Orphelins) <span class="tab-badge">{{ stats.orphanComps + stats.bomOnly + stats.commented }}</span>
+            </button>
+            <button class="tab" :class="{ active: tab === 'all' }" @click="setTab('all')">
+              Tous les dépôts <span class="tab-badge">{{ items.length }}</span>
+            </button>
+            <button class="tab" :class="{ active: tab === 'stats' }" @click="setTab('stats')">
+              Statistiques &amp; Répartition
+            </button>
+          </nav>
+
+          <div v-if="tab !== 'stats'">
+            <div class="filters">
+              <div class="search-box">
+                <span class="search-icon">🔎</span>
+                <input type="text" v-model="search" placeholder="Rechercher un plugin, module, repo, version, description…" />
+              </div>
+              <select v-model="filterOrg" title="Organisation GitHub">
+                <option value="all">Toutes les orgs</option>
+                <option v-for="org in orgList" :key="org" :value="org">{{ org }}</option>
+              </select>
+              <select v-model="filterKind" title="Type d'artefact">
+                <option value="components">Composants (plugin/module/lib/core)</option>
+                <option value="all">Tous types (incl. sites/outils)</option>
+                <option value="plugin">Plugins uniquement</option>
+                <option value="module">Modules uniquement</option>
+                <option value="library">Libraries uniquement</option>
+                <option value="core">Core uniquement</option>
+                <option value="non-components">Sites / Outils / Autres</option>
+              </select>
+              <select v-model="filterStarter" title="Filtrer par starter">
+                <option value="all">Tous les starters / statuts</option>
+                <option value="forms">forms-starter</option>
+                <option value="appointment">appointment-starter</option>
+                <option value="editorial">editorial-starter</option>
+                <option value="lutece-direct">lutece-starter (direct)</option>
+                <option value="shared">Partagés (≥ 2 starters)</option>
+                <option value="bom-only">BOM uniquement (hors starters)</option>
+                <option value="commented">Commentés / en attente</option>
+                <option value="orphan">Absents de lutece-platform</option>
+              </select>
+              <select v-model="filterDomain" title="Préfixe / Domaine">
+                <option value="all">Tous les domaines</option>
+                <option v-for="d in domainOptions" :key="d.name" :value="d.name">{{ d.name }} ({{ d.count }})</option>
+              </select>
+              <select v-model="filterVersion" title="Type de version">
+                <option value="all">Toutes versions</option>
+                <option value="snapshot">SNAPSHOT</option>
+                <option value="beta">beta</option>
+                <option value="release">Release stable</option>
+              </select>
+              <button class="ctrl-btn" @click="resetFilters">↺ Réinitialiser</button>
+            </div>
+
+            <div class="result-bar">
+              <div><strong>{{ filteredItems.length }}</strong> élément{{ filteredItems.length > 1 ? 's' : '' }} affiché{{ filteredItems.length > 1 ? 's' : '' }}</div>
+              <div class="legend" v-if="tab === 'matrix'">
+                <span class="legend-item"><span class="dot dot-lut dot-sm">●</span> Déclaré directement</span>
+                <span class="legend-item"><span class="dot dot-inherited dot-sm">○</span> Hérité via sous-starter</span>
+                <span class="legend-item"><span class="dot dot-commented dot-sm">⏸</span> Commenté dans le POM</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th v-for="c in columns" :key="c.key" :class="{ center: c.center, sorted: sortCol === c.key }" @click="toggleSort(c.key)">
+                      {{ c.label }}
+                      <span class="sort-arrow">{{ sortCol === c.key ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!pagedItems.length">
+                    <td :colspan="columns.length" class="empty-state">Aucun résultat ne correspond aux filtres actuels.</td>
+                  </tr>
+                  <tr v-for="it in pagedItems" :key="it.fullName || it.artifactId" class="clickable-row" @click="openDetail(it)">
+                    <td>
+                      <div class="artifact-cell">
+                        <div class="artifact-name">
+                          <a v-if="it.url" :href="it.url" target="_blank" rel="noopener" class="inline-link" @click.stop>{{ it.artifactId }}</a>
+                          <span v-else>{{ it.artifactId }}</span>
+                        </div>
+                        <div class="repo-sub" v-if="it.repoName !== it.artifactId">{{ it.repoName }}</div>
+                        <div class="note-text" v-if="it.note">⚠ {{ it.note }}</div>
+                      </div>
+                    </td>
+                    <td><span :class="['badge', 'b-' + it.kind]">{{ it.kind }}</span></td>
+                    <td>
+                      <span :class="['badge', it.org === 'lutece-platform' ? 'b-lp' : 'b-lsp']">
+                        {{ it.org === 'lutece-secteur-public' ? 'secteur-public' : it.org }}
+                      </span>
+                    </td>
+
+                    <template v-if="tab === 'matrix'">
+                      <td>
+                        <span v-if="it.version" :class="['badge', versionClass(it.version)]">{{ it.version }}</span>
+                        <span v-else class="muted">—</span>
+                      </td>
+                      <td class="center"><span :class="dotClass(it.bom, 'dot-bom')" :title="dotTitle('lutece-bom', it.bom)">{{ dotChar(it.bom) }}</span></td>
+                      <td class="center"><span :class="dotClass(it.forms, 'dot-forms')" :title="dotTitle('forms-starter', it.forms)">{{ dotChar(it.forms) }}</span></td>
+                      <td class="center"><span :class="dotClass(it.appointment, 'dot-appt')" :title="dotTitle('appointment-starter', it.appointment)">{{ dotChar(it.appointment) }}</span></td>
+                      <td class="center"><span :class="dotClass(it.editorial, 'dot-edit')" :title="dotTitle('editorial-starter', it.editorial)">{{ dotChar(it.editorial) }}</span></td>
+                      <td class="center"><span :class="dotClass(it.lutece, 'dot-lut')" :title="dotTitle('lutece-starter', it.lutece)">{{ dotChar(it.lutece) }}</span></td>
+                      <td class="center mono muted">{{ it.starterCount }}</td>
+                      <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
+                    </template>
+
+                    <template v-else>
+                      <td class="mono muted">{{ it.domain }}</td>
+                      <td><span :class="['badge', 'b-' + it.status]">{{ statusLabel(it.status) }}</span></td>
+                      <td><div class="desc-text" :title="it.description">{{ it.description || '—' }}</div></td>
+                      <td class="mono muted nowrap">{{ it.pushedAt || '—' }}</td>
+                      <td class="center muted">{{ it.stars || '' }}</td>
+                    </template>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="pagination">
+                <div>
+                  Affichage {{ filteredItems.length ? pageStart + 1 : 0 }}–{{ Math.min(pageStart + pageSize, filteredItems.length) }} sur {{ filteredItems.length }}
+                </div>
+                <div class="pag-controls">
+                  <button class="ctrl-btn" :disabled="page <= 1" @click="page--">← Précédent</button>
+                  <span>Page {{ page }} / {{ totalPages }}</span>
+                  <button class="ctrl-btn" :disabled="page >= totalPages" @click="page++">Suivant →</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section v-else class="stats-grid">
-        <div class="card" v-for="chart in statCharts" :key="chart.title">
-          <h3>{{ chart.title }}</h3>
-          <div class="bar-row" v-for="r in chart.rows" :key="r.label">
-            <div class="bar-label" :title="r.label">{{ r.label }}</div>
-            <div class="bar-track">
-              <div class="bar-fill" :style="{ width: barWidth(r.val, chart.max), background: r.color }"></div>
+          <div v-else class="stats-grid">
+            <div class="card" v-for="chart in statCharts" :key="chart.title">
+              <h3>{{ chart.title }}</h3>
+              <div class="bar-row" v-for="r in chart.rows" :key="r.label">
+                <div class="bar-label" :title="r.label">{{ r.label }}</div>
+                <div class="bar-track">
+                  <div class="bar-fill" :style="{ width: barWidth(r.val, chart.max), background: r.color }"></div>
+                </div>
+                <div class="bar-val">{{ r.display ?? r.val }}</div>
+              </div>
             </div>
-            <div class="bar-val">{{ r.display ?? r.val }}</div>
           </div>
-        </div>
-      </section>
-    </template>
+        </template>
+      </div>
+    </section>
+  </main>
 
-    <footer class="site-footer">
+  <footer class="footer">
+    <div class="shell footer-inner">
       <span>
         <strong>Lutece Platform Catalog</strong> ·
         <a href="https://www.yupiik.io" target="_blank" rel="noopener">Yupiik Open Source</a> ×
         <a href="https://lutece.paris.fr" target="_blank" rel="noopener">Ville de Paris / Lutece</a>
       </span>
-      <span>
-        Mis à jour automatiquement chaque jour ·
-        <a href="https://github.com/yupiik/lutece-platform-catalog/actions/workflows/pages.yml" target="_blank" rel="noopener">Workflow GitHub Actions</a> ·
+      <span class="footer-links">
+        <a href="https://github.com/yupiik/lutece-platform-catalog/actions/workflows/pages.yml" target="_blank" rel="noopener">Workflow quotidien</a>
         <a href="https://github.com/yupiik/lutece-platform-catalog" target="_blank" rel="noopener">Code source (Apache 2.0)</a>
       </span>
-    </footer>
-  </main>
+    </div>
+  </footer>
 
-  <!-- ===================================================================== -->
-  <!-- MODALE FICHE DÉTAILLÉE                                                -->
-  <!-- ===================================================================== -->
+  <!-- Modale Fiche Détaillée -->
   <div v-if="selectedItem" class="modal-backdrop" @click.self="selectedItem = null">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <div>
-          <h2>{{ friendlyName(selectedItem.artifactId) }}</h2>
+          <h3>{{ friendlyName(selectedItem.artifactId) }}</h3>
           <div class="modal-sub">
             <span :class="['badge', 'b-' + selectedItem.kind]">{{ kindLabel(selectedItem.kind) }}</span>
             <span :class="['badge', 'b-' + selectedItem.status]">{{ simpleStatusLabel(selectedItem.status) }}</span>
@@ -474,7 +513,7 @@
 
       <div class="modal-body">
         <p class="modal-desc" v-if="selectedItem.description">{{ selectedItem.description }}</p>
-        <p class="modal-desc dim" v-else>Aucune description renseignée sur le dépôt GitHub.</p>
+        <p class="modal-desc muted" v-else>Aucune description renseignée sur le dépôt GitHub.</p>
 
         <div class="alert alert-warn" v-if="selectedItem.note">
           <span>⏳ {{ selectedItem.note }}</span>
@@ -517,7 +556,7 @@
         <a v-if="selectedItem.url" :href="selectedItem.url" target="_blank" rel="noopener" class="btn btn-primary">
           Ouvrir sur GitHub ↗
         </a>
-        <button class="btn" @click="selectedItem = null">Fermer</button>
+        <button class="ctrl-btn" @click="selectedItem = null">Fermer</button>
       </div>
     </div>
   </div>

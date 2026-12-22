@@ -30,8 +30,8 @@ createApp({
     const savedMode = localStorage.getItem("lutece-platform-catalog-mode") || "simple";
     const mode = ref(savedMode);
 
-    // Theme: 'light' par défaut (Yupiik × Paris), basculable en sombre
-    const savedTheme = localStorage.getItem("lutece-platform-catalog-theme") || "light";
+    // Theme: 'dark' par défaut (exact Yupiik Signal yupiik.io), basculable en clair
+    const savedTheme = localStorage.getItem("lutece-platform-catalog-theme") || "dark";
     const theme = ref(savedTheme);
     document.documentElement.setAttribute("data-theme", savedTheme);
 
@@ -155,6 +155,7 @@ createApp({
           icon: "📝",
           color: "forms",
           title: "Pack Formulaires",
+          shortDesc: "Démarches en ligne, formulaires dynamiques & workflows",
           desc: "Création de démarches en ligne, formulaires dynamiques, workflows de traitement et PDF.",
           count: base.filter(i => i.forms === "direct").length,
         },
@@ -163,6 +164,7 @@ createApp({
           icon: "📅",
           color: "appt",
           title: "Pack Rendez-vous",
+          shortDesc: "Créneaux, guichets, alertes & intégration ANTS",
           desc: "Prise de rendez-vous, gestion des créneaux, guichets, alertes et intégration ANTS.",
           count: base.filter(i => i.appointment === "direct").length,
         },
@@ -171,6 +173,7 @@ createApp({
           icon: "📰",
           color: "edit",
           title: "Pack Éditorial",
+          shortDesc: "Pages HTML, blogs, newsletters & documents",
           desc: "Sites de contenu, pages HTML, blogs, newsletters, commentaires et gestion documentaire.",
           count: base.filter(i => i.editorial === "direct").length,
         },
@@ -179,11 +182,20 @@ createApp({
           icon: "🧩",
           color: "lut",
           title: "Plateforme complète",
+          shortDesc: "Les 3 packs + auth, recherche, SEO, stats & captcha",
           desc: "Réunit les 3 packs + authentification, recherche Solr/Elastic, SEO, statistiques et captcha.",
           count: base.filter(i => i.status === "starter").length,
         },
       ];
     });
+
+    function selectPackFromHero(packId) {
+      mode.value = "simple";
+      simpleTab.value = "included";
+      simplePack.value = packId;
+      const el = document.getElementById("catalog");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }
 
     const simpleCounts = computed(() => {
       const base = simpleBaseItems.value;
@@ -550,7 +562,7 @@ createApp({
     return {
       meta, items, loading, errorMsg, selectedItem, openDetail,
       mode, setMode, theme, toggleTheme,
-      simpleTab, simplePack, simpleIncludeLibs, packCards, simpleCounts, selectPack, resetSimpleFilters,
+      simpleTab, simplePack, simpleIncludeLibs, packCards, simpleCounts, selectPack, selectPackFromHero, resetSimpleFilters,
       simpleFilteredItems, simpleTotalPages, simplePagedItems, simpleStatCharts,
       friendlyName, kindLabel, simpleStatusLabel, packPresenceLabel,
       tab, setTab, quickFilter, search, filterOrg, filterKind, filterStarter, filterDomain, filterVersion,
