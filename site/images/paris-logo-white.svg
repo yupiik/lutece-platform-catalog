@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48" role="img" aria-label="Ville de Paris - Lutece">
+  <g transform="translate(4, 4)">
+    <path d="M20 3 C29 8, 33 17, 30 25 L19 25 Z" fill="#ff5c6c"/>
+    <path d="M17 7 C11 11, 9 18, 11 25 L17 25 Z" fill="#ffffff"/>
+    <rect x="17.2" y="2" width="1.8" height="25" fill="#ffffff"/>
+    <path d="M6 27 L34 27 L30 33 L10 33 Z" fill="#ffffff"/>
+    <path d="M4 36 Q10 33 15 36 T26 36 T36 36" fill="none" stroke="#02ABEA" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="50" y="24" font-family="Montserrat, system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" letter-spacing="1.6" fill="#ffffff">VILLE DE PARIS</text>
+  <text x="50" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.8" fill="#ff8a96">PLATEFORME LUTECE</text>
+</svg>

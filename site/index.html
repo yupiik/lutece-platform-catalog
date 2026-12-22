@@ -20,60 +20,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lutece Platform Catalog — Yupiik × Paris</title>
+  <title>Lutece Platform Catalog — Yupiik × Ville de Paris</title>
   <link rel="stylesheet" href="./styles.css" />
   <script src="./vendor/vue.global.prod.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
-<div class="brand-stripe" aria-hidden="true"></div>
-
 <div id="app" v-cloak>
-  <header class="hero-header">
-    <div class="hero-inner">
-      <div class="brand">
-        <div class="brand-kicker">
-          <span class="kicker-yupiik">Yupiik</span>
-          <span class="kicker-sep">×</span>
-          <span class="kicker-paris">Ville de Paris · Lutece</span>
-        </div>
-        <h1>Lutece Platform Catalog</h1>
-        <div class="subtitle" v-if="meta && mode === 'simple'">
-          Catalogue des fonctionnalités incluses dans les packs Lutece ·
-          Mis à jour quotidiennement · Dernière synchro : <strong>{{ meta.generatedAt }}</strong>
-        </div>
-        <div class="subtitle" v-else-if="meta">
-          Source :
-          <a :href="'https://github.com/' + meta.lutecePlatformRepo" target="_blank" rel="noopener">{{ meta.lutecePlatformRepo }}</a>
-          (commit <code>{{ meta.lutecePlatformCommit }}</code> du {{ meta.lutecePlatformCommitDate }},
-          BOM <code>{{ meta.parentVersion }}</code>, core <code>{{ meta.coreVersion }}</code>) ·
-          Généré le <strong>{{ meta.generatedAt }}</strong>
-        </div>
-        <div class="subtitle" v-else>
-          Chargement du catalogue…
-        </div>
+  <!-- Top Navbar (yupiik.io style) -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-logos">
+        <a href="https://www.yupiik.io" target="_blank" rel="noopener" class="logo-link" title="Yupiik Open Source (yupiik.io)">
+          <img :src="theme === 'dark' ? './images/yupiik-logo-white.svg' : './images/yupiik-logo.svg'" alt="Yupiik" class="logo-yupiik" />
+        </a>
+        <span class="logo-divider" aria-hidden="true"></span>
+        <a href="https://lutece.paris.fr" target="_blank" rel="noopener" class="logo-link" title="Ville de Paris — Plateforme Lutece">
+          <img :src="theme === 'dark' ? './images/paris-logo-white.svg' : './images/paris-logo.svg'" alt="Ville de Paris — Lutece" class="logo-paris" />
+        </a>
       </div>
 
       <div class="header-actions">
         <div class="mode-switch" role="group" aria-label="Mode d'affichage">
           <button :class="['mode-btn', { active: mode === 'simple' }]" @click="setMode('simple')" title="Vue simplifiée pour chefs de projet et testeurs">
-            👤 Vue Métier
+            Vue Métier
           </button>
           <button :class="['mode-btn', { active: mode === 'tech' }]" @click="setMode('tech')" title="Vue complète pour développeurs (BOM, versions, librairies)">
-            🛠 Vue Technique
+            Vue Technique
           </button>
         </div>
-        <button class="btn btn-hero" @click="exportCsv" :disabled="!items.length" title="Exporter la liste affichée en CSV (Excel)">⬇ CSV</button>
-        <button v-if="mode === 'tech'" class="btn btn-hero" @click="exportJson" :disabled="!items.length" title="Exporter la vue filtrée en JSON">⬇ JSON</button>
-        <button class="btn btn-hero" @click="toggleTheme" title="Changer de thème">
+        <button class="btn" @click="exportCsv" :disabled="!items.length" title="Exporter la liste affichée en CSV (Excel)">⬇ CSV</button>
+        <button v-if="mode === 'tech'" class="btn" @click="exportJson" :disabled="!items.length" title="Exporter la vue filtrée en JSON">⬇ JSON</button>
+        <button class="btn" @click="toggleTheme" title="Changer de thème">
           {{ theme === 'dark' ? '☀️ Clair' : '🌙 Sombre' }}
         </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Yupiik.io Hero Banner -->
+  <header class="hero-banner">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <h1>Lutece Platform Catalog</h1>
+        <p class="hero-lead" v-if="meta && mode === 'simple'">
+          Répartition des plugins et modules dans les packs Lutece · Mis à jour quotidiennement ·
+          <strong>{{ meta.generatedAt }}</strong>
+        </p>
+        <p class="hero-lead" v-else-if="meta">
+          Source :
+          <a :href="'https://github.com/' + meta.lutecePlatformRepo" target="_blank" rel="noopener">{{ meta.lutecePlatformRepo }}</a>
+          (commit <code>{{ meta.lutecePlatformCommit }}</code> du {{ meta.lutecePlatformCommitDate }},
+          BOM <code>{{ meta.parentVersion }}</code>, core <code>{{ meta.coreVersion }}</code>) ·
+          Généré le <strong>{{ meta.generatedAt }}</strong>
+        </p>
+        <p class="hero-lead" v-else>
+          Chargement du catalogue Lutece…
+        </p>
+      </div>
+      <div class="hero-links">
+        <a href="https://github.com/lutece-platform/lutece-platform" target="_blank" rel="noopener" class="btn btn-white">
+          lutece-platform ↗
+        </a>
+        <a href="https://www.yupiik.io" target="_blank" rel="noopener" class="btn btn-white">
+          yupiik.io ↗
+        </a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <div v-if="errorMsg" class="banner banner-err">
+    <div v-if="errorMsg" class="alert alert-err">
       <span>⚠ {{ errorMsg }}</span>
     </div>
 
@@ -114,16 +131,16 @@
       <!-- Simple Tabs -->
       <nav class="tabs">
         <button class="tab" :class="{ active: simpleTab === 'included' }" @click="simpleTab = 'included'">
-          ✅ Inclus dans les packs <span class="tab-badge">{{ simpleCounts.included }}</span>
+          Inclus dans les packs <span class="tab-badge">{{ simpleCounts.included }}</span>
         </button>
         <button class="tab" :class="{ active: simpleTab === 'waiting' }" @click="simpleTab = 'waiting'">
-          ⏳ En attente d'intégration <span class="tab-badge">{{ simpleCounts.waiting }}</span>
+          En attente d'intégration <span class="tab-badge">{{ simpleCounts.waiting }}</span>
         </button>
         <button class="tab" :class="{ active: simpleTab === 'outside' }" @click="simpleTab = 'outside'">
-          🔍 Hors packs (autres plugins) <span class="tab-badge">{{ simpleCounts.outside }}</span>
+          Hors packs (autres plugins) <span class="tab-badge">{{ simpleCounts.outside }}</span>
         </button>
         <button class="tab" :class="{ active: simpleTab === 'stats' }" @click="simpleTab = 'stats'">
-          📊 Vue d'ensemble
+          Vue d'ensemble
         </button>
       </nav>
 
@@ -139,10 +156,10 @@
 
           <div class="chip-group" v-if="simpleTab === 'included'">
             <button :class="['chip', { active: simplePack === 'all' }]" @click="simplePack = 'all'">Tous les packs</button>
-            <button :class="['chip', { active: simplePack === 'forms' }]" @click="simplePack = 'forms'">📝 Formulaires</button>
-            <button :class="['chip', { active: simplePack === 'appointment' }]" @click="simplePack = 'appointment'">📅 Rendez-vous</button>
-            <button :class="['chip', { active: simplePack === 'editorial' }]" @click="simplePack = 'editorial'">📰 Éditorial</button>
-            <button :class="['chip', { active: simplePack === 'lutece-only' }]" @click="simplePack = 'lutece-only'">🧩 Compléments Plateforme</button>
+            <button :class="['chip', { active: simplePack === 'forms' }]" @click="simplePack = 'forms'">Formulaires</button>
+            <button :class="['chip', { active: simplePack === 'appointment' }]" @click="simplePack = 'appointment'">Rendez-vous</button>
+            <button :class="['chip', { active: simplePack === 'editorial' }]" @click="simplePack = 'editorial'">Éditorial</button>
+            <button :class="['chip', { active: simplePack === 'lutece-only' }]" @click="simplePack = 'lutece-only'">Compléments Plateforme</button>
           </div>
 
           <label class="toggle-check" title="Afficher aussi les librairies techniques internes">
@@ -195,12 +212,12 @@
                 </td>
                 <td>
                   <div class="pack-pills">
-                    <span v-if="it.forms === 'direct'" class="pill pill-forms">📝 Formulaires</span>
-                    <span v-if="it.appointment === 'direct'" class="pill pill-appt">📅 Rendez-vous</span>
-                    <span v-if="it.editorial === 'direct'" class="pill pill-edit">📰 Éditorial</span>
-                    <span v-if="it.lutece === 'direct'" class="pill pill-lut">🧩 Plateforme complète</span>
-                    <span v-if="it.status === 'commented'" class="pill pill-wait">⏳ En attente</span>
-                    <span v-if="it.status === 'bom-only'" class="pill pill-opt">⚙ Optionnel (hors pack)</span>
+                    <span v-if="it.forms === 'direct'" class="pill pill-forms">Formulaires</span>
+                    <span v-if="it.appointment === 'direct'" class="pill pill-appt">Rendez-vous</span>
+                    <span v-if="it.editorial === 'direct'" class="pill pill-edit">Éditorial</span>
+                    <span v-if="it.lutece === 'direct'" class="pill pill-lut">Plateforme complète</span>
+                    <span v-if="it.status === 'commented'" class="pill pill-wait">En attente</span>
+                    <span v-if="it.status === 'bom-only'" class="pill pill-opt">Optionnel (hors pack)</span>
                     <span v-if="it.status === 'orphan'" class="pill pill-none">Hors pack</span>
                   </div>
                 </td>
@@ -275,16 +292,16 @@
 
       <nav class="tabs">
         <button class="tab" :class="{ active: tab === 'matrix' }" @click="setTab('matrix')">
-          📊 Matrice des Starters <span class="tab-badge">{{ stats.inStarter + stats.bomOnly + stats.commented }}</span>
+          Matrice des Starters <span class="tab-badge">{{ stats.inStarter + stats.bomOnly + stats.commented }}</span>
         </button>
         <button class="tab" :class="{ active: tab === 'orphans' }" @click="setTab('orphans')">
-          🔍 Hors Starters (Orphelins) <span class="tab-badge">{{ stats.orphanComps + stats.bomOnly + stats.commented }}</span>
+          Hors Starters (Orphelins) <span class="tab-badge">{{ stats.orphanComps + stats.bomOnly + stats.commented }}</span>
         </button>
         <button class="tab" :class="{ active: tab === 'all' }" @click="setTab('all')">
-          📦 Tous les dépôts <span class="tab-badge">{{ items.length }}</span>
+          Tous les dépôts <span class="tab-badge">{{ items.length }}</span>
         </button>
         <button class="tab" :class="{ active: tab === 'stats' }" @click="setTab('stats')">
-          📈 Statistiques &amp; Répartition
+          Statistiques &amp; Répartition
         </button>
       </nav>
 
@@ -427,7 +444,7 @@
     <footer class="site-footer">
       <span>
         <strong>Lutece Platform Catalog</strong> ·
-        <a href="https://www.yupiik.com" target="_blank" rel="noopener">Yupiik</a> ×
+        <a href="https://www.yupiik.io" target="_blank" rel="noopener">Yupiik Open Source</a> ×
         <a href="https://lutece.paris.fr" target="_blank" rel="noopener">Ville de Paris / Lutece</a>
       </span>
       <span>
@@ -459,26 +476,26 @@
         <p class="modal-desc" v-if="selectedItem.description">{{ selectedItem.description }}</p>
         <p class="modal-desc dim" v-else>Aucune description renseignée sur le dépôt GitHub.</p>
 
-        <div class="banner banner-warn" v-if="selectedItem.note">
+        <div class="alert alert-warn" v-if="selectedItem.note">
           <span>⏳ {{ selectedItem.note }}</span>
         </div>
 
         <h4>Présence dans les packs Lutece</h4>
         <div class="modal-packs">
           <div :class="['modal-pack', selectedItem.forms === 'direct' ? 'mp-yes' : (selectedItem.forms === 'commented' ? 'mp-wait' : 'mp-no')]">
-            <span>📝 Formulaires</span>
+            <span>Formulaires</span>
             <strong>{{ packPresenceLabel(selectedItem.forms) }}</strong>
           </div>
           <div :class="['modal-pack', selectedItem.appointment === 'direct' ? 'mp-yes' : (selectedItem.appointment === 'commented' ? 'mp-wait' : 'mp-no')]">
-            <span>📅 Rendez-vous</span>
+            <span>Rendez-vous</span>
             <strong>{{ packPresenceLabel(selectedItem.appointment) }}</strong>
           </div>
           <div :class="['modal-pack', selectedItem.editorial === 'direct' ? 'mp-yes' : (selectedItem.editorial === 'commented' ? 'mp-wait' : 'mp-no')]">
-            <span>📰 Éditorial</span>
+            <span>Éditorial</span>
             <strong>{{ packPresenceLabel(selectedItem.editorial) }}</strong>
           </div>
           <div :class="['modal-pack', (selectedItem.lutece === 'direct' || selectedItem.lutece === 'inherited') ? 'mp-yes' : (selectedItem.lutece === 'commented' ? 'mp-wait' : 'mp-no')]">
-            <span>🧩 Plateforme complète</span>
+            <span>Plateforme complète</span>
             <strong>{{ packPresenceLabel(selectedItem.lutece) }}</strong>
           </div>
         </div>
