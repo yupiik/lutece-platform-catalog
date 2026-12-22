@@ -99,6 +99,21 @@ createApp({
       page.value = 1;
     });
 
+    const syncLabel = computed(() => {
+      if (!meta.value || !meta.value.generatedAt) return "";
+      const raw = meta.value.generatedAt; // "YYYY-MM-DD HH:MM UTC"
+      const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s+UTC$/);
+      if (!m) return raw;
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+      return d.toLocaleString("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    });
+
     // ---------------- Helpers ----------------
     function friendlyName(aid) {
       if (!aid) return "";
@@ -560,7 +575,7 @@ createApp({
     }
 
     return {
-      meta, items, loading, errorMsg, selectedItem, openDetail,
+      meta, syncLabel, items, loading, errorMsg, selectedItem, openDetail,
       mode, setMode, theme, toggleTheme,
       simpleTab, simplePack, simpleIncludeLibs, packCards, simpleCounts, selectPack, selectPackFromHero, resetSimpleFilters,
       simpleFilteredItems, simpleTotalPages, simplePagedItems, simpleStatCharts,

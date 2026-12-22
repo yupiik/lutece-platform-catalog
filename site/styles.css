@@ -169,6 +169,33 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
   flex-wrap: wrap;
 }
 
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: 600 0.76rem/1.4 var(--font-mono);
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+.sync-pill:hover {
+  border-color: var(--color-accent-text);
+  color: var(--color-text);
+}
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent-fill);
+  box-shadow: 0 0 8px var(--color-accent-fill);
+  flex-shrink: 0;
+}
+
 .mode-switch {
   display: inline-flex;
   background: var(--color-surface);

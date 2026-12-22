@@ -49,6 +49,16 @@
       </div>
 
       <div class="top-controls">
+        <a
+          v-if="syncLabel"
+          href="https://github.com/yupiik/lutece-platform-catalog/actions/workflows/pages.yml"
+          target="_blank"
+          rel="noopener"
+          class="sync-pill"
+          :title="'Dernière synchronisation : ' + meta.generatedAt">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span>Synchro : {{ syncLabel }}</span>
+        </a>
         <div class="mode-switch" role="group" aria-label="Mode d'affichage">
           <button :class="['mode-btn', { active: mode === 'simple' }]" @click="setMode('simple')" title="Vue simplifiée pour chefs de projet et testeurs">
             Vue Métier
