@@ -16,9 +16,12 @@
 
 """Static site generator for Lutece Platform Catalog.
 
-Fetches the 6 POMs from lutece-platform/lutece-platform and all public repositories
-from lutece-platform and lutece-secteur-public, then outputs a self-contained static
-website into dist/ (ready for GitHub Pages).
+Fetches the 6 POMs from lutece-platform/lutece-platform for:
+  - latest v8 release tag (e.g. v8.0.0-RC-01 / v8.0.0)
+  - current dev branch (develop)
+  - latest v7 release tag (e.g. v7.2.0)
+and all public repositories from lutece-platform and lutece-secteur-public,
+then outputs a self-contained static website into dist/ (ready for GitHub Pages).
 """
 
 from __future__ import annotations
@@ -64,6 +67,11 @@ COMMENT_NOTES = {
     "module-seo-wiki": "Commenté dans le BOM et lutece-starter.",
 }
 
+SEMVER_TAG_RE = re.compile(
+    r"^v(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)[.-]?(\d+))?$",
+    re.IGNORECASE,
+)
+
 rate_limit_remaining = -1
 
 
@@ -84,6 +92,31 @@ def http_get(url: str, accept: str | None = None) -> str:
 
 def api_get_json(url: str):
     return json.loads(http_get(url, accept="application/vnd.github+json"))
+
+
+def tag_sort_key(tag_name: str):
+    m = SEMVER_TAG_RE.match(tag_name)
+    if not m:
+        return None
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    pre = (m.group(4) or "").lower()
+    pre_num = int(m.group(5) or 0)
+    pre_rank = {"": 3, "rc": 2, "beta": 1, "alpha": 0}.get(pre, 0)
+    is_stable = 1 if pre == "" else 0
+    return (is_stable, major, minor, patch, pre_rank, pre_num)
+
+
+def pick_latest_tag(tags: list[dict], major_prefix: int) -> dict | None:
+    candidates = []
+    for t in tags:
+        name = t.get("name") or ""
+        key = tag_sort_key(name)
+        if key and key[1] == major_prefix:
+            candidates.append((key, t))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    return candidates[0][1]
 
 
 def parse_props(pom_xml: str) -> dict[str, str]:
@@ -139,14 +172,17 @@ def fetch_org_repos(org: str) -> list[dict]:
         for r in batch:
             repos.append({
                 "name": r["name"],
-                "full_name": r["full_name"],
+                "fullName": r["full_name"],
                 "org": org,
-                "html_url": r["html_url"],
+                "url": r["html_url"],
                 "description": r.get("description") or "",
                 "archived": bool(r.get("archived", False)),
-                "default_branch": r.get("default_branch") or "",
-                "pushed_at": r.get("pushed_at") or "",
-                "stargazers_count": int(r.get("stargazers_count") or 0),
+                "defaultBranch": r.get("default_branch") or "",
+                "pushedAt": (r.get("pushed_at") or "")[:10],
+                "stars": int(r.get("stargazers_count") or 0),
+                "kind": classify_name(r["name"]),
+                "domain": extract_domain(r["name"]),
+                "inferredArtifactId": infer_artifact_id(r["name"]),
             })
         if len(batch) < 100:
             break
@@ -204,19 +240,18 @@ def find_repo(aid: str, all_repos: list[dict], repo_by_full: dict[str, dict]) ->
     return cands[0]
 
 
-def generate() -> dict:
-    print(f"Fetching repository metadata for {LUTECE_PLATFORM_REPO}...")
-    repo_meta = api_get_json(f"https://api.github.com/repos/{LUTECE_PLATFORM_REPO}")
-    branch = repo_meta.get("default_branch") or "main"
-
-    commit_meta = api_get_json(f"https://api.github.com/repos/{LUTECE_PLATFORM_REPO}/commits/{branch}")
-    full_sha = commit_meta.get("sha") or branch
-    short_sha = full_sha[:7]
-    raw_date = ((commit_meta.get("commit") or {}).get("committer") or {}).get("date") or ""
-    commit_date = raw_date[:10]
-
-    raw_base = f"https://raw.githubusercontent.com/{LUTECE_PLATFORM_REPO}/{full_sha}/"
-    print(f"Downloading POMs from {LUTECE_PLATFORM_REPO}@{short_sha}...")
+def build_snapshot(
+    snap_id: str,
+    label: str,
+    snap_kind: str,
+    ref: str,
+    commit_sha: str,
+    commit_date: str,
+    all_repos: list[dict],
+    repo_by_full: dict[str, dict],
+) -> dict:
+    raw_base = f"https://raw.githubusercontent.com/{LUTECE_PLATFORM_REPO}/{ref}/"
+    print(f"Downloading POMs for {snap_id} ({ref})...")
     root_pom = http_get(raw_base + "pom.xml")
     bom_pom = http_get(raw_base + "lutece-bom/pom.xml")
     forms_pom = http_get(raw_base + "forms-starter/pom.xml")
@@ -231,27 +266,14 @@ def generate() -> dict:
     edit_d, edit_c = parse_module_pom(edit_pom, props)
     lut_d, lut_c = parse_module_pom(lut_pom, props)
 
-    all_repos: list[dict] = []
-    org_counts: dict[str, int] = {}
-    for org in ORGS:
-        print(f"Fetching public repositories for {org}...")
-        org_repos = fetch_org_repos(org)
-        org_counts[org] = len(org_repos)
-        all_repos.extend(org_repos)
-
-    repo_by_full = {r["full_name"]: r for r in all_repos}
     all_pom_aids = sorted(
         set(bom_d) | set(forms_d) | set(appt_d) | set(edit_d) | set(lut_d)
         | set(bom_c) | set(forms_c) | set(appt_c) | set(edit_c) | set(lut_c)
     )
 
-    matched_fulls: set[str] = set()
-    items: list[dict] = []
-
+    entries: list[dict] = []
     for aid in all_pom_aids:
         repo = find_repo(aid, all_repos, repo_by_full)
-        if repo:
-            matched_fulls.add(repo["full_name"])
 
         in_bom = aid in bom_d
         bom_comm = aid in bom_c
@@ -271,15 +293,10 @@ def generate() -> dict:
 
         status = "starter" if in_any_starter else ("bom-only" if in_bom else "commented")
 
-        items.append({
+        entries.append({
             "artifactId": aid,
-            "repoName": repo["name"] if repo else aid,
-            "fullName": repo["full_name"] if repo else "",
-            "org": repo["org"] if repo else "unknown",
-            "url": repo["html_url"] if repo else "",
-            "description": repo["description"] if repo else "",
+            "fullName": repo["fullName"] if repo else "",
             "kind": classify_name(aid),
-            "domain": extract_domain(repo["name"]) if repo else "other",
             "version": version,
             "status": status,
             "bom": "active" if in_bom else ("commented" if bom_comm else "no"),
@@ -288,54 +305,94 @@ def generate() -> dict:
             "editorial": "direct" if in_edit else ("commented" if aid in edit_c else "no"),
             "lutece": "direct" if in_lut_direct else ("inherited" if in_lut_inherited else ("commented" if aid in lut_c else "no")),
             "starterCount": sum([in_forms, in_appt, in_edit, in_lut_direct]),
-            "pushedAt": repo["pushed_at"][:10] if repo and repo.get("pushed_at") else "",
-            "stars": repo["stargazers_count"] if repo else 0,
-            "defaultBranch": repo["default_branch"] if repo else "",
-            "note": COMMENT_NOTES.get(aid, ""),
+            "note": COMMENT_NOTES.get(aid, "") if status == "commented" else "",
         })
-
-    for repo in all_repos:
-        if repo["full_name"] in matched_fulls:
-            continue
-        items.append({
-            "artifactId": infer_artifact_id(repo["name"]),
-            "repoName": repo["name"],
-            "fullName": repo["full_name"],
-            "org": repo["org"],
-            "url": repo["html_url"],
-            "description": repo["description"],
-            "kind": classify_name(repo["name"]),
-            "domain": extract_domain(repo["name"]),
-            "version": "",
-            "status": "orphan",
-            "bom": "no",
-            "forms": "no",
-            "appointment": "no",
-            "editorial": "no",
-            "lutece": "no",
-            "starterCount": 0,
-            "pushedAt": repo["pushed_at"][:10] if repo.get("pushed_at") else "",
-            "stars": repo["stargazers_count"],
-            "defaultBranch": repo["default_branch"],
-            "note": "",
-        })
-
-    items.sort(key=lambda x: x["artifactId"].lower())
 
     return {
-        "meta": {
-            "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-            "lutecePlatformRepo": LUTECE_PLATFORM_REPO,
-            "lutecePlatformBranch": branch,
-            "lutecePlatformCommit": short_sha,
-            "lutecePlatformCommitDate": commit_date,
-            "parentVersion": props.get("lutece.lutece-bom.version", ""),
-            "coreVersion": props.get("lutece.core.version", ""),
-            "totalRepos": len(all_repos),
-            "orgRepoCounts": org_counts,
-            "rateLimitRemaining": rate_limit_remaining,
-        },
-        "items": items,
+        "id": snap_id,
+        "label": label,
+        "kind": snap_kind,
+        "ref": ref,
+        "commit": commit_sha[:7],
+        "commitDate": commit_date,
+        "parentVersion": props.get("lutece.lutece-bom.version", ref),
+        "coreVersion": props.get("lutece.core.version", ""),
+        "entries": entries,
+    }
+
+
+def generate() -> dict:
+    print(f"Fetching repository metadata & tags for {LUTECE_PLATFORM_REPO}...")
+    repo_meta = api_get_json(f"https://api.github.com/repos/{LUTECE_PLATFORM_REPO}")
+    default_branch = repo_meta.get("default_branch") or "develop"
+
+    dev_commit = api_get_json(f"https://api.github.com/repos/{LUTECE_PLATFORM_REPO}/commits/{default_branch}")
+    dev_sha = dev_commit.get("sha") or default_branch
+    dev_date = (((dev_commit.get("commit") or {}).get("committer") or {}).get("date") or "")[:10]
+
+    tags = api_get_json(f"https://api.github.com/repos/{LUTECE_PLATFORM_REPO}/tags?per_page=100")
+    latest_v8 = pick_latest_tag(tags, 8)
+    latest_v7 = pick_latest_tag(tags, 7)
+
+    all_repos: list[dict] = []
+    org_counts: dict[str, int] = {}
+    for org in ORGS:
+        print(f"Fetching public repositories for {org}...")
+        org_repos = fetch_org_repos(org)
+        org_counts[org] = len(org_repos)
+        all_repos.extend(org_repos)
+
+    repo_by_full = {r["fullName"]: r for r in all_repos}
+    snapshots: list[dict] = []
+
+    if latest_v8:
+        v8_name = latest_v8["name"]
+        v8_sha = (latest_v8.get("commit") or {}).get("sha") or v8_name
+        snapshots.append(build_snapshot(
+            snap_id="release-v8",
+            label=f"Dernière release v8 ({v8_name})",
+            snap_kind="release",
+            ref=v8_name,
+            commit_sha=v8_sha,
+            commit_date="",
+            all_repos=all_repos,
+            repo_by_full=repo_by_full,
+        ))
+
+    snapshots.append(build_snapshot(
+        snap_id="dev",
+        label=f"En cours de dev ({default_branch})",
+        snap_kind="dev",
+        ref=default_branch,
+        commit_sha=dev_sha,
+        commit_date=dev_date,
+        all_repos=all_repos,
+        repo_by_full=repo_by_full,
+    ))
+
+    if latest_v7:
+        v7_name = latest_v7["name"]
+        v7_sha = (latest_v7.get("commit") or {}).get("sha") or v7_name
+        snapshots.append(build_snapshot(
+            snap_id="release-v7",
+            label=f"Dernière release v7 ({v7_name})",
+            snap_kind="release",
+            ref=v7_name,
+            commit_sha=v7_sha,
+            commit_date="",
+            all_repos=all_repos,
+            repo_by_full=repo_by_full,
+        ))
+
+    return {
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "lutecePlatformRepo": LUTECE_PLATFORM_REPO,
+        "totalRepos": len(all_repos),
+        "orgRepoCounts": org_counts,
+        "rateLimitRemaining": rate_limit_remaining,
+        "defaultSnapshot": snapshots[0]["id"] if snapshots else "dev",
+        "snapshots": snapshots,
+        "repos": all_repos,
     }
 
 
@@ -345,14 +402,13 @@ def main() -> int:
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
     shutil.copytree(SITE_DIR, DIST_DIR)
-
-    # Disable Jekyll on GitHub Pages
     (DIST_DIR / ".nojekyll").write_text("", encoding="utf-8")
 
     data_path = DIST_DIR / "data.json"
     data_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    print(f"Generated {DIST_DIR} with {len(data['items'])} repositories (commit {data['meta']['lutecePlatformCommit']}).")
+    snap_summary = ", ".join(f"{s['id']}={s['ref']}({len(s['entries'])})" for s in data["snapshots"])
+    print(f"Generated {DIST_DIR} with {len(data['repos'])} repos and snapshots: {snap_summary}")
     return 0
 
 

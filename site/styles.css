@@ -281,10 +281,48 @@ h3 { line-height: 1.25; margin: 0 0 14px; letter-spacing: -0.02em; }
 
 .subtitle {
   font-size: 1.05rem;
-  max-width: 50ch;
+  max-width: 52ch;
   color: var(--color-muted);
-  margin: 0 0 26px;
+  margin: 0 0 20px;
 }
+
+/* Version Switcher (Release vs Dev) */
+.version-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.ver-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: 600 0.8rem/1.4 var(--font-mono);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.ver-btn:hover {
+  border-color: var(--color-accent-text);
+  color: var(--color-text);
+}
+.ver-btn.active {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-text);
+  color: var(--color-text);
+}
+.ver-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.vd-rel { background: var(--color-accent-fill); }
+.vd-dev { background: var(--amber); }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn {
   min-height: 44px;

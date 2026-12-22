@@ -20,11 +20,106 @@ const FUNC_KINDS = new Set(["plugin", "module"]);
 
 createApp({
   setup() {
-    const meta = ref(null);
-    const items = ref([]);
+    const rootMeta = ref(null);
+    const snapshots = ref([]);
+    const repos = ref([]);
+    const activeSnapshotId = ref("");
+    const legacyItems = ref([]);
     const loading = ref(true);
     const errorMsg = ref("");
     const selectedItem = ref(null);
+
+    const activeSnap = computed(() =>
+      snapshots.value.find(s => s.id === activeSnapshotId.value) || snapshots.value[0] || null
+    );
+
+    const meta = computed(() => {
+      if (!rootMeta.value) return null;
+      const s = activeSnap.value;
+      return {
+        generatedAt: rootMeta.value.generatedAt,
+        lutecePlatformRepo: rootMeta.value.lutecePlatformRepo,
+        lutecePlatformCommit: s ? s.commit : (rootMeta.value.lutecePlatformCommit || ""),
+        lutecePlatformCommitDate: s ? s.commitDate : (rootMeta.value.lutecePlatformCommitDate || ""),
+        parentVersion: s ? s.parentVersion : (rootMeta.value.parentVersion || ""),
+        coreVersion: s ? s.coreVersion : (rootMeta.value.coreVersion || ""),
+        orgRepoCounts: rootMeta.value.orgRepoCounts || {},
+      };
+    });
+
+    const items = computed(() => {
+      if (!snapshots.value.length) return legacyItems.value;
+      const snap = activeSnap.value;
+      if (!snap) return [];
+
+      const repoMap = new Map();
+      repos.value.forEach(r => repoMap.set(r.fullName, r));
+
+      const matched = new Set();
+      const out = [];
+
+      for (const e of snap.entries) {
+        const r = e.fullName ? repoMap.get(e.fullName) : null;
+        if (r) matched.add(r.fullName);
+        out.push({
+          artifactId: e.artifactId,
+          repoName: r ? r.name : e.artifactId,
+          fullName: r ? r.fullName : (e.fullName || ""),
+          org: r ? r.org : "unknown",
+          url: r ? r.url : "",
+          description: r ? r.description : "",
+          kind: e.kind,
+          domain: r ? r.domain : "other",
+          version: e.version,
+          status: e.status,
+          bom: e.bom,
+          forms: e.forms,
+          appointment: e.appointment,
+          editorial: e.editorial,
+          lutece: e.lutece,
+          starterCount: e.starterCount,
+          pushedAt: r ? r.pushedAt : "",
+          stars: r ? r.stars : 0,
+          defaultBranch: r ? r.defaultBranch : "",
+          note: e.note || "",
+        });
+      }
+
+      for (const r of repos.value) {
+        if (matched.has(r.fullName)) continue;
+        out.push({
+          artifactId: r.inferredArtifactId || r.name,
+          repoName: r.name,
+          fullName: r.fullName,
+          org: r.org,
+          url: r.url,
+          description: r.description,
+          kind: r.kind,
+          domain: r.domain,
+          version: "",
+          status: "orphan",
+          bom: "no",
+          forms: "no",
+          appointment: "no",
+          editorial: "no",
+          lutece: "no",
+          starterCount: 0,
+          pushedAt: r.pushedAt,
+          stars: r.stars,
+          defaultBranch: r.defaultBranch,
+          note: "",
+        });
+      }
+
+      out.sort((a, b) => a.artifactId.localeCompare(b.artifactId, "fr"));
+      return out;
+    });
+
+    function selectSnapshot(id) {
+      activeSnapshotId.value = id;
+      page.value = 1;
+      try { localStorage.setItem("lutece-platform-catalog-snap", id); } catch (_) {}
+    }
 
     // Mode: 'simple' (Vue Métier par défaut) | 'tech' (Vue Technique)
     const savedMode = localStorage.getItem("lutece-platform-catalog-mode") || "simple";
@@ -78,8 +173,17 @@ createApp({
           throw new Error(`HTTP ${res.status}`);
         }
         const data = await res.json();
-        meta.value = data.meta;
-        items.value = data.items || [];
+        if (Array.isArray(data.snapshots)) {
+          rootMeta.value = data;
+          snapshots.value = data.snapshots;
+          repos.value = data.repos || [];
+          const savedSnap = localStorage.getItem("lutece-platform-catalog-snap");
+          const valid = data.snapshots.some(s => s.id === savedSnap);
+          activeSnapshotId.value = valid ? savedSnap : (data.defaultSnapshot || data.snapshots[0]?.id || "");
+        } else {
+          rootMeta.value = data.meta;
+          legacyItems.value = data.items || [];
+        }
         loading.value = false;
       } catch (e) {
         loading.value = false;
@@ -575,7 +679,8 @@ createApp({
     }
 
     return {
-      meta, syncLabel, items, loading, errorMsg, selectedItem, openDetail,
+      rootMeta, meta, syncLabel, snapshots, activeSnapshotId, activeSnap, selectSnapshot,
+      items, loading, errorMsg, selectedItem, openDetail,
       mode, setMode, theme, toggleTheme,
       simpleTab, simplePack, simpleIncludeLibs, packCards, simpleCounts, selectPack, selectPackFromHero, resetSimpleFilters,
       simpleFilteredItems, simpleTotalPages, simplePagedItems, simpleStatCharts,

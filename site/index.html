@@ -83,18 +83,30 @@
         <div>
           <p class="eyebrow">Yupiik × Ville de Paris · Lutece</p>
           <h1 id="hero-title">Lutece Platform.<br /><span class="accent">Catalog.</span></h1>
-          <p class="subtitle" v-if="meta && mode === 'simple'">
-            Cartographie claire des plugins et modules inclus dans les packs Lutece, mise à jour automatiquement chaque jour ({{ meta.generatedAt }}).
+          <p class="subtitle" v-if="activeSnap && mode === 'simple'">
+            Cartographie des plugins et modules Lutece · Version affichée : <strong>{{ activeSnap.label }}</strong> (core <code>{{ activeSnap.coreVersion }}</code>).
           </p>
-          <p class="subtitle" v-else-if="meta">
+          <p class="subtitle" v-else-if="activeSnap">
             Source :
-            <a :href="'https://github.com/' + meta.lutecePlatformRepo" target="_blank" rel="noopener" class="inline-link">{{ meta.lutecePlatformRepo }}</a>
-            (<code>{{ meta.lutecePlatformCommit }}</code> · BOM <code>{{ meta.parentVersion }}</code> · core <code>{{ meta.coreVersion }}</code>) ·
-            Généré le {{ meta.generatedAt }}.
+            <a :href="'https://github.com/' + rootMeta.lutecePlatformRepo + '/tree/' + activeSnap.ref" target="_blank" rel="noopener" class="inline-link">{{ rootMeta.lutecePlatformRepo }}@{{ activeSnap.ref }}</a>
+            (<code>{{ activeSnap.commit }}</code> · BOM <code>{{ activeSnap.parentVersion }}</code> · core <code>{{ activeSnap.coreVersion }}</code>).
           </p>
           <p class="subtitle" v-else>
             Chargement du catalogue Lutece…
           </p>
+
+          <!-- Version Switcher (Release vs Dev) -->
+          <div class="version-bar" v-if="snapshots.length > 1" role="group" aria-label="Version Lutece Platform">
+            <button
+              v-for="s in snapshots"
+              :key="s.id"
+              :class="['ver-btn', { active: activeSnapshotId === s.id }]"
+              @click="selectSnapshot(s.id)">
+              <span :class="['ver-dot', s.kind === 'dev' ? 'vd-dev' : 'vd-rel']"></span>
+              <span>{{ s.label }}</span>
+            </button>
+          </div>
+
           <div class="cta">
             <a href="#catalog" class="btn btn-primary">Explorer le catalogue <span aria-hidden="true">→</span></a>
             <a href="https://github.com/lutece-platform/lutece-platform" target="_blank" rel="noopener" class="btn btn-secondary">
@@ -227,6 +239,9 @@
                     <th @click="toggleSort('artifactId')" :class="{ sorted: sortCol === 'artifactId' }">
                       Fonctionnalité <span class="sort-arrow">{{ sortCol === 'artifactId' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
                     </th>
+                    <th @click="toggleSort('version')" :class="{ sorted: sortCol === 'version' }">
+                      Version <span class="sort-arrow">{{ sortCol === 'version' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                    </th>
                     <th>Description</th>
                     <th>Packs qui l'incluent</th>
                     <th @click="toggleSort('pushedAt')" :class="{ sorted: sortCol === 'pushedAt' }">
@@ -236,7 +251,7 @@
                 </thead>
                 <tbody>
                   <tr v-if="!simplePagedItems.length">
-                    <td colspan="4" class="empty-state">Aucune fonctionnalité ne correspond à votre recherche.</td>
+                    <td colspan="5" class="empty-state">Aucune fonctionnalité ne correspond à votre recherche.</td>
                   </tr>
                   <tr v-for="it in simplePagedItems" :key="it.fullName || it.artifactId" class="clickable-row" @click="openDetail(it)">
                     <td>
@@ -247,6 +262,10 @@
                           <span class="mono">{{ it.artifactId }}</span>
                         </div>
                       </div>
+                    </td>
+                    <td class="nowrap">
+                      <span v-if="it.version" :class="['badge', versionClass(it.version)]">{{ it.version }}</span>
+                      <span v-else class="muted">—</span>
                     </td>
                     <td>
                       <div class="desc-wrap" v-if="it.description">{{ it.description }}</div>
