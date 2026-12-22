@@ -1,0 +1,13 @@
+{
+  "skip": false,
+  "name": "Lutece Platform Catalog",
+  "description": "Static Vue 3 web catalog indexing Lutece Platform starters, BOM and GitHub plugins, refreshed daily via GitHub Actions.",
+  "website": "https://yupiik.github.io/lutece-platform-catalog/",
+  "logo": "https://www.yupiik.com/img/logo.png",
+  "group": "Yupiik Stack",
+  "categories": [
+    "lutece",
+    "catalog",
+    "github-pages"
+  ]
+}
